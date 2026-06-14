@@ -1,7 +1,27 @@
 package com.pranit.dmg_assignment.movie_ticket_booking_system.controller;
 
-import com.pranit.dmg_assignment.movie_ticket_booking_system.model.enums.SeatType;
+import com.pranit.dmg_assignment.movie_ticket_booking_system.dto.CatalogDtos.CityRequest;
+import com.pranit.dmg_assignment.movie_ticket_booking_system.dto.CatalogDtos.DiscountCodeRequest;
+import com.pranit.dmg_assignment.movie_ticket_booking_system.dto.CatalogDtos.MovieRequest;
+import com.pranit.dmg_assignment.movie_ticket_booking_system.dto.CatalogDtos.PricingTierRequest;
+import com.pranit.dmg_assignment.movie_ticket_booking_system.dto.CatalogDtos.RefundPolicyRequest;
+import com.pranit.dmg_assignment.movie_ticket_booking_system.dto.CatalogDtos.ScreenRequest;
+import com.pranit.dmg_assignment.movie_ticket_booking_system.dto.CatalogDtos.SeatRequest;
+import com.pranit.dmg_assignment.movie_ticket_booking_system.dto.CatalogDtos.ShowRequest;
+import com.pranit.dmg_assignment.movie_ticket_booking_system.dto.CatalogDtos.TheaterRequest;
+import com.pranit.dmg_assignment.movie_ticket_booking_system.model.City;
+import com.pranit.dmg_assignment.movie_ticket_booking_system.model.DiscountCode;
+import com.pranit.dmg_assignment.movie_ticket_booking_system.model.Movie;
+import com.pranit.dmg_assignment.movie_ticket_booking_system.model.PricingTier;
+import com.pranit.dmg_assignment.movie_ticket_booking_system.model.RefundPolicy;
+import com.pranit.dmg_assignment.movie_ticket_booking_system.model.Screen;
+import com.pranit.dmg_assignment.movie_ticket_booking_system.model.Seat;
+import com.pranit.dmg_assignment.movie_ticket_booking_system.model.Show;
+import com.pranit.dmg_assignment.movie_ticket_booking_system.model.Theater;
+import com.pranit.dmg_assignment.movie_ticket_booking_system.service.CatalogService;
 import org.springframework.http.ResponseEntity;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -11,172 +31,114 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.math.BigDecimal;
-import java.time.LocalDate;
-import java.time.LocalDateTime;
-import java.util.Map;
+import java.net.URI;
+import java.util.List;
 
 @RestController
 @RequestMapping("/api/v1/admin")
 public class AdminCatalogController {
 
+    private static final Logger log = LoggerFactory.getLogger(AdminCatalogController.class);
+
+    private final CatalogService catalogService;
+
+    public AdminCatalogController(CatalogService catalogService) {
+        this.catalogService = catalogService;
+    }
+
     @PostMapping("/cities")
-    public ResponseEntity<Map<String, Object>> createCity(@RequestBody CityRequest request) {
-        return ApiResponseFactory.created("/api/v1/admin/cities/{cityId}", "city", "create");
+    public ResponseEntity<City> createCity(@RequestBody CityRequest request) {
+        City city = catalogService.createCity(request);
+        return ResponseEntity.created(URI.create("/api/v1/admin/cities/" + city.getId())).body(city);
     }
 
     @GetMapping("/cities")
-    public ResponseEntity<Map<String, Object>> listCities() {
-        return ApiResponseFactory.ok("city", "list");
+    public ResponseEntity<List<City>> listCities() {
+        return ResponseEntity.ok(catalogService.listCities());
     }
 
     @PutMapping("/cities/{cityId}")
-    public ResponseEntity<Map<String, Object>> updateCity(
-            @PathVariable Long cityId,
-            @RequestBody CityRequest request
-    ) {
-        return ApiResponseFactory.ok("city", "update");
+    public ResponseEntity<City> updateCity(@PathVariable Long cityId, @RequestBody CityRequest request) {
+        return ResponseEntity.ok(catalogService.updateCity(cityId, request));
     }
 
     @DeleteMapping("/cities/{cityId}")
     public ResponseEntity<Void> deactivateCity(@PathVariable Long cityId) {
+        catalogService.deactivateCity(cityId);
         return ResponseEntity.noContent().build();
     }
 
     @PostMapping("/theaters")
-    public ResponseEntity<Map<String, Object>> createTheater(@RequestBody TheaterRequest request) {
-        return ApiResponseFactory.created("/api/v1/admin/theaters/{theaterId}", "theater", "create");
+    public ResponseEntity<Theater> createTheater(@RequestBody TheaterRequest request) {
+        Theater theater = catalogService.createTheater(request);
+        return ResponseEntity.created(URI.create("/api/v1/admin/theaters/" + theater.getId())).body(theater);
     }
 
     @GetMapping("/theaters")
-    public ResponseEntity<Map<String, Object>> listTheaters() {
-        return ApiResponseFactory.ok("theater", "list");
+    public ResponseEntity<List<Theater>> listTheaters() {
+        return ResponseEntity.ok(catalogService.listTheaters());
     }
 
     @PutMapping("/theaters/{theaterId}")
-    public ResponseEntity<Map<String, Object>> updateTheater(
-            @PathVariable Long theaterId,
-            @RequestBody TheaterRequest request
-    ) {
-        return ApiResponseFactory.ok("theater", "update");
+    public ResponseEntity<Theater> updateTheater(@PathVariable Long theaterId, @RequestBody TheaterRequest request) {
+        return ResponseEntity.ok(catalogService.updateTheater(theaterId, request));
     }
 
     @PostMapping("/screens")
-    public ResponseEntity<Map<String, Object>> createScreen(@RequestBody ScreenRequest request) {
-        return ApiResponseFactory.created("/api/v1/admin/screens/{screenId}", "screen", "create");
+    public ResponseEntity<Screen> createScreen(@RequestBody ScreenRequest request) {
+        Screen screen = catalogService.createScreen(request);
+        return ResponseEntity.created(URI.create("/api/v1/admin/screens/" + screen.getId())).body(screen);
     }
 
     @PostMapping("/screens/{screenId}/seats")
-    public ResponseEntity<Map<String, Object>> createSeat(
-            @PathVariable Long screenId,
-            @RequestBody SeatRequest request
-    ) {
-        return ApiResponseFactory.created("/api/v1/admin/screens/{screenId}/seats/{seatId}", "seat", "create");
+    public ResponseEntity<Seat> createSeat(@PathVariable Long screenId, @RequestBody SeatRequest request) {
+        Seat seat = catalogService.createSeat(screenId, request);
+        return ResponseEntity.created(URI.create("/api/v1/admin/screens/" + screenId + "/seats/" + seat.getId())).body(seat);
     }
 
     @PostMapping("/movies")
-    public ResponseEntity<Map<String, Object>> createMovie(@RequestBody MovieRequest request) {
-        return ApiResponseFactory.created("/api/v1/admin/movies/{movieId}", "movie", "create");
+    public ResponseEntity<Movie> createMovie(@RequestBody MovieRequest request) {
+        Movie movie = catalogService.createMovie(request);
+        return ResponseEntity.created(URI.create("/api/v1/admin/movies/" + movie.getId())).body(movie);
     }
 
     @PutMapping("/movies/{movieId}")
-    public ResponseEntity<Map<String, Object>> updateMovie(
-            @PathVariable Long movieId,
-            @RequestBody MovieRequest request
-    ) {
-        return ApiResponseFactory.ok("movie", "update");
+    public ResponseEntity<Movie> updateMovie(@PathVariable Long movieId, @RequestBody MovieRequest request) {
+        return ResponseEntity.ok(catalogService.updateMovie(movieId, request));
     }
 
     @PostMapping("/shows")
-    public ResponseEntity<Map<String, Object>> createShow(@RequestBody ShowRequest request) {
-        return ApiResponseFactory.created("/api/v1/admin/shows/{showId}", "show", "create");
+    public ResponseEntity<Show> createShow(@RequestBody ShowRequest request) {
+        Show show = catalogService.createShow(request);
+        return ResponseEntity.created(URI.create("/api/v1/admin/shows/" + show.getId())).body(show);
     }
 
     @PutMapping("/shows/{showId}")
-    public ResponseEntity<Map<String, Object>> updateShow(
-            @PathVariable Long showId,
-            @RequestBody ShowRequest request
-    ) {
-        return ApiResponseFactory.ok("show", "update");
+    public ResponseEntity<Show> updateShow(@PathVariable Long showId, @RequestBody ShowRequest request) {
+        return ResponseEntity.ok(catalogService.updateShow(showId, request));
     }
 
     @DeleteMapping("/shows/{showId}")
     public ResponseEntity<Void> cancelShow(@PathVariable Long showId) {
+        catalogService.cancelShow(showId);
         return ResponseEntity.noContent().build();
     }
 
     @PostMapping("/pricing-tiers")
-    public ResponseEntity<Map<String, Object>> createPricingTier(@RequestBody PricingTierRequest request) {
-        return ApiResponseFactory.created("/api/v1/admin/pricing-tiers/{pricingTierId}", "pricing-tier", "create");
+    public ResponseEntity<PricingTier> createPricingTier(@RequestBody PricingTierRequest request) {
+        PricingTier pricingTier = catalogService.createPricingTier(request);
+        return ResponseEntity.created(URI.create("/api/v1/admin/pricing-tiers/" + pricingTier.getId())).body(pricingTier);
     }
 
     @PostMapping("/discount-codes")
-    public ResponseEntity<Map<String, Object>> createDiscountCode(@RequestBody DiscountCodeRequest request) {
-        return ApiResponseFactory.created("/api/v1/admin/discount-codes/{discountCodeId}", "discount-code", "create");
+    public ResponseEntity<DiscountCode> createDiscountCode(@RequestBody DiscountCodeRequest request) {
+        DiscountCode discountCode = catalogService.createDiscountCode(request);
+        return ResponseEntity.created(URI.create("/api/v1/admin/discount-codes/" + discountCode.getId())).body(discountCode);
     }
 
     @PostMapping("/refund-policies")
-    public ResponseEntity<Map<String, Object>> createRefundPolicy(@RequestBody RefundPolicyRequest request) {
-        return ApiResponseFactory.created("/api/v1/admin/refund-policies/{refundPolicyId}", "refund-policy", "create");
-    }
-
-    public record CityRequest(String name, String state, String country) {
-    }
-
-    public record TheaterRequest(Long cityId, String name, String address) {
-    }
-
-    public record ScreenRequest(Long theaterId, String name, Integer totalRows, Integer totalColumns) {
-    }
-
-    public record SeatRequest(String rowLabel, Integer seatNumber, SeatType seatType) {
-    }
-
-    public record MovieRequest(
-            String title,
-            String description,
-            String language,
-            String genre,
-            Integer durationMinutes,
-            String certification,
-            LocalDate releaseDate
-    ) {
-    }
-
-    public record ShowRequest(Long movieId, Long screenId, LocalDateTime startsAt, LocalDateTime endsAt) {
-    }
-
-    public record PricingTierRequest(
-            Long theaterId,
-            Long screenId,
-            SeatType seatType,
-            BigDecimal basePrice,
-            BigDecimal multiplier,
-            LocalDateTime validFrom,
-            LocalDateTime validUntil
-    ) {
-    }
-
-    public record DiscountCodeRequest(
-            String code,
-            String description,
-            String discountType,
-            BigDecimal discountValue,
-            BigDecimal maxDiscountAmount,
-            BigDecimal minimumBookingAmount,
-            Integer usageLimit,
-            LocalDateTime validFrom,
-            LocalDateTime validUntil
-    ) {
-    }
-
-    public record RefundPolicyRequest(
-            String name,
-            String policyType,
-            Integer minMinutesBeforeShow,
-            Integer maxMinutesBeforeShow,
-            BigDecimal refundPercentage,
-            BigDecimal flatCancellationFee
-    ) {
+    public ResponseEntity<RefundPolicy> createRefundPolicy(@RequestBody RefundPolicyRequest request) {
+        RefundPolicy refundPolicy = catalogService.createRefundPolicy(request);
+        return ResponseEntity.created(URI.create("/api/v1/admin/refund-policies/" + refundPolicy.getId())).body(refundPolicy);
     }
 }
